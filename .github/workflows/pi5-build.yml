@@ -1,0 +1,116 @@
+name: Pi 5 build (ARM64 AppImage)
+
+on:
+  push:
+    branches: [pi5]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Native ARM64 runner (free for public repos). We build inside Debian Bookworm so the
+    # result runs on Raspberry Pi OS Bookworm (glibc 2.36) and anything newer, incl. Batocera.
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    timeout-minutes: 240
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config git ca-certificates wget file \
+            qt6-base-dev qt6-base-private-dev qt6-svg-dev libqt6svg6 qt6-wayland qt6-qpa-plugins \
+            libgl-dev libegl-dev libvulkan-dev libx11-dev libxi-dev libxrandr-dev \
+            libevdev-dev libudev-dev libsystemd-dev libbluetooth-dev libusb-1.0-0-dev \
+            libasound2-dev libpulse-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev \
+            libcurl4-openssl-dev
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Dolphin derives its version string from git history
+
+      - name: Fetch libraries (skip Windows/Android-only ones)
+        run: |
+          git config --global --add safe.directory '*'
+          git -c submodule.Externals/Qt.update=none \
+              -c submodule.Externals/FFmpeg-bin.update=none \
+              -c submodule.Externals/wil.update=none \
+              -c submodule.Externals/libadrenotools.update=none \
+              submodule update --init --recursive --depth 1 --jobs 8
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DPI5_TUNE=ON \
+            -DENABLE_LTO=ON \
+            -DENABLE_TESTS=OFF \
+            -DENABLE_AUTOUPDATE=OFF \
+            -DENABLE_ANALYTICS=OFF \
+            -DUSE_DISCORD_PRESENCE=OFF \
+            -DENABLE_LLVM=OFF \
+            -DENCODE_FRAMEDUMPS=OFF
+
+      - name: Build
+        # LTO links are memory-hungry; 3 jobs keeps us inside the runner's RAM.
+        run: cmake --build build -j3
+
+      - name: Install into AppDir
+        run: |
+          DESTDIR="$PWD/AppDir" cmake --install build
+          # Dolphin looks for Sys/ next to its binary first, so it works from anywhere.
+          cp -r Data/Sys AppDir/usr/bin/Sys
+          ls -la AppDir/usr/bin
+
+      - name: Package AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          QMAKE: /usr/lib/qt6/bin/qmake6
+          EXTRA_QT_MODULES: "svg"
+          EXTRA_PLATFORM_PLUGINS: "libqwayland-egl.so;libqwayland-generic.so;libqxcb.so"
+          ARCH: aarch64
+          OUTPUT: dolphin-pi-aarch64.AppImage
+        run: |
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-aarch64.AppImage
+          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-aarch64.AppImage
+          chmod +x linuxdeploy-*.AppImage
+          # Never bundle GPU driver libs: the Pi's own Mesa (v3dv / v3d) must be used.
+          ./linuxdeploy-aarch64.AppImage --appdir AppDir \
+            --desktop-file AppDir/usr/share/applications/dolphin-pi.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/256x256/apps/dolphin-pi.png \
+            --exclude-library 'libvulkan.so*' \
+            --exclude-library 'libGL*' --exclude-library 'libEGL*' --exclude-library 'libgbm*' \
+            --exclude-library 'libdrm*' --exclude-library 'libwayland-*' \
+            --plugin qt --output appimage
+          # Also ship the unpacked folder, for systems without FUSE.
+          tar -czf dolphin-pi-aarch64-folder.tar.gz AppDir
+          ls -la *.AppImage *.tar.gz
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dolphin-pi-aarch64
+          path: |
+            dolphin-pi-aarch64.AppImage
+            dolphin-pi-aarch64-folder.tar.gz
+
+      - name: Publish "latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pi5-latest
+          name: dolphin-pi (latest Pi 5 build)
+          prerelease: true
+          make_latest: true
+          body: |
+            Automatic build of the `pi5` branch, commit ${{ github.sha }}.
+            Download `dolphin-pi-aarch64.AppImage`, `chmod +x` it, and run it.
+            No FUSE? Run it with `--appimage-extract-and-run`, or use the folder tarball and run `AppDir/AppRun`.
+          files: |
+            dolphin-pi-aarch64.AppImage
+            dolphin-pi-aarch64-folder.tar.gz
