@@ -247,7 +247,9 @@ const Info<float> MAIN_EMULATION_SPEED{{System::Main, "Core", "EmulationSpeed"},
 // It is also not yet exposed in the UI on Android.
 constexpr bool DEFAULT_PRECISION_FRAME_TIMING = false;
 #else
-constexpr bool DEFAULT_PRECISION_FRAME_TIMING = true;
+// dolphin-pi: off. It busy-spins the CPU thread's core ~1ms before every frame when running
+// ahead, which on a Pi 5 just adds heat (and thermal throttling). Normal sleep is fine on Linux.
+constexpr bool DEFAULT_PRECISION_FRAME_TIMING = false;
 #endif
 const Info<bool> MAIN_PRECISION_FRAME_TIMING{{System::Main, "Core", "PrecisionFrameTiming"},
                                              DEFAULT_PRECISION_FRAME_TIMING};

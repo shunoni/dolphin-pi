@@ -32,6 +32,8 @@ Always on:
   which removes most shader stutter.
 - VI Skip is on by default, so when the GPU falls behind, frames drop but game speed holds.
 - Deferred EFB cache invalidation is on by default.
+- Precision Frame Timing is off (it busy-spins a core before each frame, adding heat and throttling).
+- 2 background shader compiler threads instead of 1, so new effects show up sooner.
 
 ## Toggles
 
