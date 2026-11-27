@@ -1,199 +1,127 @@
-# Dolphin - A GameCube and Wii Emulator
+# dolphin-pi
 
-[Homepage](https://dolphin-emu.org/) | [Project Site](https://github.com/dolphin-emu/dolphin) | [Buildbot](https://dolphin.ci/) | [Forums](https://forums.dolphin-emu.org/) | [Wiki](https://wiki.dolphin-emu.org/) | [GitHub Wiki](https://github.com/dolphin-emu/dolphin/wiki) | [Issue Tracker](https://bugs.dolphin-emu.org/projects/emulator/issues) | [Coding Style](https://github.com/dolphin-emu/dolphin/blob/master/Contributing.md) | [Transifex Page](https://app.transifex.com/dolphinemu/dolphin-emu/dashboard/) | [Analytics](https://mon.dolphin-emu.org/)
+**Playable Wii and GameCube on a Raspberry Pi 5.**
 
-Dolphin is an emulator for running GameCube and Wii games on Windows,
-Linux, macOS, and recent Android devices. It's licensed under the terms
-of the GNU General Public License, version 2 or later (GPLv2+).
+dolphin-pi is a fork of the [Dolphin emulator](https://github.com/dolphin-emu/dolphin) built for
+one goal: getting demanding Wii games to full speed on a Raspberry Pi 5, running Raspberry Pi OS
+or Batocera Desktop.
 
-Please read the [FAQ](https://dolphin-emu.org/docs/faq/) before using Dolphin.
+The rule for this fork: **speed over accuracy.** If a game is playable with little to no
+glitches, that's a win. Stock Dolphin rightly aims to be accurate on fast PCs. dolphin-pi picks
+the fast option wherever the difference is hard to notice, and leaves anything riskier as a
+switch you can flip.
 
-## System Requirements
+First target: **New Super Mario Bros. Wii at full speed.**
 
-### Desktop
+> Status: early and experimental. The changes below have not been benchmarked on a Pi yet.
+> Test reports are very welcome.
 
-* OS
-    * Windows (10 1903 or higher).
-    * Linux.
-    * macOS (11.0 Big Sur or higher).
-    * Unix-like systems other than Linux are not officially supported but might work.
-* Processor
-    * A CPU with SSE2 support.
-    * A modern CPU (3 GHz and Dual Core, not older than 2008) is highly recommended.
-* Graphics
-    * A reasonably modern graphics card (Direct3D 11.1 / OpenGL 3.3).
-    * A graphics card that supports Direct3D 11.1 / OpenGL 4.4 is recommended.
+## Download
 
-### Android
+Latest build: https://github.com/shunoni/dolphin-pi/releases/tag/pi5-latest
 
-* OS
-    * Android (7.0 Nougat or higher).
-* Processor
-    * A processor with support for 64-bit applications (either ARMv8 or x86-64).
-* Graphics
-    * A graphics processor that supports OpenGL ES 3.0 or higher. Performance varies heavily with [driver quality](https://dolphin-emu.org/blog/2013/09/26/dolphin-emulator-and-opengl-drivers-hall-fameshame/).
-    * A graphics processor that supports standard desktop OpenGL features is recommended for best performance.
+```sh
+chmod +x dolphin-pi-aarch64.AppImage
+./dolphin-pi-aarch64.AppImage
+# No FUSE (common on Batocera)?
+./dolphin-pi-aarch64.AppImage --appimage-extract-and-run
+```
 
-Dolphin can only be installed on devices that satisfy the above requirements. Attempting to install on an unsupported device will fail and display an error message.
+If AppImages don't run at all, download `dolphin-pi-aarch64-folder.tar.gz`, extract it, and run
+`AppDir/AppRun`.
+
+This build is compiled specifically for the Pi 5's CPU. It won't run on a Pi 4 or older.
+
+## Its own settings, separate from stock Dolphin
+
+On Batocera, the frontend rewrites stock Dolphin's settings every time it launches a game.
+dolphin-pi never reads or writes stock Dolphin's folders, so your settings stay yours. It can
+also be installed alongside stock Dolphin. The program is named `dolphin-pi`, not `dolphin-emu`.
+
+| What | Where |
+|---|---|
+| Config (Dolphin.ini, GFX.ini, Qt.ini) | `~/.config/dolphin-pi/` |
+| Saves, NAND, per-game INIs | `~/.local/share/dolphin-pi/` |
+| Shader cache | `~/.cache/dolphin-pi/` |
+| Put everything somewhere else | set `DOLPHIN_PI_USERPATH=/some/folder` |
+
+## What's different from stock Dolphin
+
+### Build
+- Compiled for the Pi 5's Cortex-A76 CPU (`-mcpu=cortex-a76`) instead of generic ARM.
+- Link-time optimisation, so the whole program is optimised as one.
+- Analytics, auto-update, Discord presence and frame-dump encoding are left out.
+
+### Code
+- **Thread pinning and priority boost.** The emulated CPU and GPU threads each get a core to
+  themselves (cores 2 and 3) and higher priority. The OS, audio and shader compiling keep cores
+  0-1. Only applies on 4-core ARM64 Linux.
+- **Real-Time GPU checkbox.** It's a menu option for Dolphin's hidden `SyncOnSkipIdle` setting
+  (see below).
+
+### Faster defaults
+| Setting | Stock Dolphin | dolphin-pi | Why |
+|---|---|---|---|
+| Shader compilation | Synchronous | Async (skip drawing) | New effects appear a moment late instead of freezing the game |
+| Compile shaders before starting | Off | On | Less compiling mid-game |
+| Shader compiler threads | 1 | 2 | New effects show up sooner |
+| VBI Skip | Off | On | When the Pi falls behind, frames drop but game speed and audio hold |
+| Defer EFB cache invalidation | Off | On | Cheaper screen readbacks |
+| Precision frame timing | On | Off | Stops spinning a core before every frame (heat leads to throttling) |
+
+Vulkan stays the default graphics backend.
+
+## Speed switches
+
+Two of these are checkboxes in **Graphics > Hacks > Other**:
+
+- **VBI Skip** (on by default): this decouples framerate from game speed. When the Pi can't
+  keep up, the game draws fewer frames, but its clock and audio stay real-time. If a game
+  freezes, try turning this off first.
+- **Real-Time GPU** (off by default): emulated time keeps running while the GPU is still
+  drawing, instead of the emulated CPU waiting for the GPU whenever the game idles. Faster on
+  the Pi's GPU, but some games may show a "FIFO error", glitch or freeze. It only has an effect
+  with Dual Core on.
+
+The rest are INI-only for now. Put them in `~/.config/dolphin-pi/Dolphin.ini`:
+
+```ini
+[DolphinPi]
+# Pin the emulated CPU thread to core 2 and the GPU thread to core 3. Default: True
+PinThreads = True
+# Raise those threads' priority (needs root, which Batocera has). Default: True
+BoostPriority = True
+
+[Core]
+# Same as the Real-Time GPU checkbox, inverted. Default: True (safe). False = Real-Time GPU on.
+SyncOnSkipIdle = True
+```
+
+Any of these can be set per game in `~/.local/share/dolphin-pi/GameSettings/<GAMEID>.ini`, e.g.
+`SMN.ini` for New Super Mario Bros. Wii. You can also use the game's Properties window in
+Dolphin.
+
+## Getting the most out of a Pi 5
+
+- Keep **Internal Resolution at 1x Native**.
+- Overclock the Pi 5 (`arm_freq` and `gpu_freq` in `config.txt`), with active cooling.
+- Turn on the performance overlay (**Graphics > Advanced > Show FPS / Show Speed**) when
+  testing, so you can see what a change actually does.
+
+## Reporting results
+
+Please include the game, Pi OS or Batocera, any overclock, and the speed % and FPS with
+**VBI Skip** and **Real-Time GPU** on and off.
 
 ## Building
 
-You may find building instructions on the appropriate wiki page for your operating system:
+Builds run on GitHub Actions (`.github/workflows/pi5-build.yml`) on a native ARM64 runner
+inside Debian Bookworm, so the result runs on Pi OS Bookworm and newer. To build it yourself on
+the Pi, follow Dolphin's normal Linux build steps and add `-DPI5_TUNE=ON -DENABLE_LTO=ON` to the
+cmake command.
 
-* [Windows](https://github.com/dolphin-emu/dolphin/wiki/Building-for-Windows)
-* [Linux](https://github.com/dolphin-emu/dolphin/wiki/Building-for-Linux)
-* [macOS](https://github.com/dolphin-emu/dolphin/wiki/Building-for-macOS)
-* [Android](#android-specific-instructions) <!-- TODO: Create a "Building for Android" wiki page and link it here -->
-* [OpenBSD](https://github.com/dolphin-emu/dolphin/wiki/Building-for-OpenBSD) (unsupported)
+## Credits and license
 
-Before building, make sure to pull all submodules:
-
-```sh
-git submodule update --init --recursive
-```
-
-### Android-specific instructions
-
-These instructions assume familiarity with Android development. If you do not have an
-Android dev environment set up, see [AndroidSetup.md](AndroidSetup.md).
-
-If using Android Studio, import the Gradle project located in `./Source/Android`.
-
-Android apps are compiled using a build system called Gradle. Dolphin's native component,
-however, is compiled using CMake. The Gradle script will attempt to run a CMake build
-automatically while building the Java code.
-
-## Uninstalling
-
-On Windows, simply remove the extracted directory, unless it was installed with the NSIS installer,
-in which case you can uninstall Dolphin like any other Windows application.
-
-Linux users can run `cat install_manifest.txt | xargs -d '\n' rm` as root from the build directory
-to uninstall Dolphin from their system.
-
-macOS users can simply delete Dolphin.app to uninstall it.
-
-Additionally, you'll want to remove the global user directory if you don't plan on reinstalling Dolphin.
-
-## Command Line Usage
-
-```
-Usage: Dolphin.exe [options]... [FILE]...
-
-Options:
-  --version             show program's version number and exit
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path
-  -m MOVIE, --movie=MOVIE
-                        Play a movie file
-  -e <file>, --exec=<file>
-                        Load the specified file
-  -n <16-character ASCII title ID>, --nand_title=<16-character ASCII title ID>
-                        Launch a NAND title
-  -C <System>.<Section>.<Key>=<Value>, --config=<System>.<Section>.<Key>=<Value>
-                        Set a configuration option
-  -s <file>, --save_state=<file>
-                        Load the initial save state
-  -d, --debugger        Show the debugger pane and additional View menu options
-  -l, --logger          Open the logger
-  -b, --batch           Run Dolphin without the user interface (Requires
-                        --exec or --nand-title)
-  -c, --confirm         Set Confirm on Stop
-  -v VIDEO_BACKEND, --video_backend=VIDEO_BACKEND
-                        Specify a video backend
-  -a AUDIO_EMULATION, --audio_emulation=AUDIO_EMULATION
-                        Choose audio emulation from [HLE|LLE]
-```
-
-Available DSP emulation engines are HLE (High Level Emulation) and
-LLE (Low Level Emulation). HLE is faster but less accurate whereas
-LLE is slower but close to perfect. Note that LLE has two submodes (Interpreter and Recompiler)
-but they cannot be selected from the command line.
-
-Available video backends are "D3D" and "D3D12" (they are only available on Windows), "OGL", and "Vulkan".
-There's also "Null", which will not render anything, and
-"Software Renderer", which uses the CPU for rendering and
-is intended for debugging purposes only.
-
-## DolphinTool Usage
-```
-usage: dolphin-tool COMMAND -h
-
-commands supported: [convert, verify, header, extract]
-```
-
-```
-Usage: convert [options]... [FILE]...
-
-Options:
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path, required for temporary processing
-                        files. Will be automatically created if this option is
-                        not set.
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -o FILE, --output=FILE
-                        Path to the destination FILE.
-  -f rvz|iso|gcz|wia, --format=rvz|iso|gcz|wia
-                        Container format to use. Default is RVZ.
-  -s, --scrub           Scrub junk data as part of conversion.
-  -b BLOCK_SIZE, --block_size=BLOCK_SIZE
-                        Block size for GCZ/WIA/RVZ formats, as an integer.
-                        Suggested value for RVZ: 131072 (128 KiB)
-  -c none|zstd|bzip2|lzma|lzma2, --compression=none|zstd|bzip2|lzma|lzma2
-                        Compression method to use when converting to WIA/RVZ.
-                        Suggested value for RVZ: zstd
-  -l COMPRESSION_LEVEL, --compression_level=COMPRESSION_LEVEL
-                        Level of compression for the selected method. Ignored
-                        if 'none'. Suggested value for zstd: 5
-```
-
-```
-Usage: verify [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path, required for temporary processing
-                        files. Will be automatically created if this option is
-                        not set.
-  -i FILE, --input=FILE
-                        Path to input file.
-  -a crc32|md5|sha1|rchash, --algorithm=crc32|md5|sha1|rchash
-                        Optional. Compute and print the digest using the
-                        selected algorithm, then exit.
-```
-
-```
-Usage: header [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -b, --block_size      Optional. Print the block size of GCZ/WIA/RVZ formats,
-then exit.
-  -c, --compression     Optional. Print the compression method of GCZ/WIA/RVZ
-                        formats, then exit.
-  -l, --compression_level
-                        Optional. Print the level of compression for WIA/RVZ
-                        formats, then exit.
-```
-
-```
-Usage: extract [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -o FOLDER, --output=FOLDER
-                        Path to the destination FOLDER.
-  -p PARTITION, --partition=PARTITION
-                        Which specific partition you want to extract.
-  -s SINGLE, --single=SINGLE
-                        Which specific file/directory you want to extract.
-  -l, --list            List all files in volume/partition. Will print the
-                        directory/file specified with --single if defined.
-  -q, --quiet           Mute all messages except for errors.
-  -g, --gameonly        Only extracts the DATA partition.
-```
+All the real work is the [Dolphin team's](https://dolphin-emu.org). dolphin-pi is just a Pi 5
+tuning layer on top. Dolphin's original readme is in [Readme-dolphin.md](Readme-dolphin.md).
+Licensed under GPLv2+, like Dolphin.

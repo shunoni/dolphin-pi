@@ -3,6 +3,7 @@ name: Pi 5 build (ARM64 AppImage)
 on:
   push:
     branches: [pi5]
+    paths-ignore: ['**.md']   # README edits don't need a rebuild
   workflow_dispatch:
 
 permissions:
