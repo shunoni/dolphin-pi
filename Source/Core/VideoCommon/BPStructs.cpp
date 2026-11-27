@@ -24,6 +24,7 @@
 #include "VideoCommon/BPMemory.h"
 #include "VideoCommon/BoundingBox.h"
 #include "VideoCommon/Fifo.h"
+#include "VideoCommon/FrameSkip.h"
 #include "VideoCommon/FramebufferManager.h"
 #include "VideoCommon/GeometryShaderManager.h"
 #include "VideoCommon/OpcodeDecoding.h"
@@ -298,6 +299,10 @@ static void BPWritten(PixelShaderManager& pixel_shader_manager, XFStateManager& 
     const u32 copy_width = srcRect.GetWidth();
     const u32 copy_height = srcRect.GetHeight();
 
+    // dolphin-pi frame skip: on a skipped frame the host GPU copy is dropped, but the RAM side of
+    // the copy still happens so the emulated console sees exactly the same thing.
+    const bool skip_frame = FrameSkip::IsSkippingFrame();
+
     if (destStride != 0)
     {
       // bpmem.zcontrol.pixel_format to PixelFormat::Z24 is when the game wants to copy from
@@ -324,7 +329,10 @@ static void BPWritten(PixelShaderManager& pixel_shader_manager, XFStateManager& 
         framebuffer_copy_data.y_scale = 1.0;
         framebuffer_copy_data.copy_height = copy_height;
         auto resolved_data = g_texture_cache->ResolveFramebufferCopyData(framebuffer_copy_data);
-        g_texture_cache->CopyRenderTargetToTexture(std::ref(resolved_data));
+        if (skip_frame)
+          g_texture_cache->SkipRenderTargetCopy(resolved_data);
+        else
+          g_texture_cache->CopyRenderTargetToTexture(std::ref(resolved_data));
       }
       else
       {
@@ -356,7 +364,10 @@ static void BPWritten(PixelShaderManager& pixel_shader_manager, XFStateManager& 
         framebuffer_copy_data.copy_height = height;
         auto resolved_data = g_texture_cache->ResolveFramebufferCopyData(framebuffer_copy_data);
 
-        g_texture_cache->CopyRenderTargetToTexture(std::ref(resolved_data));
+        if (skip_frame)
+          g_texture_cache->SkipRenderTargetCopy(resolved_data);
+        else
+          g_texture_cache->CopyRenderTargetToTexture(std::ref(resolved_data));
 
         auto& system = Core::System::GetInstance();
 
@@ -369,13 +380,16 @@ static void BPWritten(PixelShaderManager& pixel_shader_manager, XFStateManager& 
         // https://dolphin-emu.org/blog/2017/11/19/hybridxfb/ for examples and more detail.
         system.GetVideoEvents().after_frame_event.Trigger(system);
 
+        // dolphin-pi frame skip: end of an emulated frame, decide whether to draw the next one.
+        FrameSkip::OnXFBCopy(destAddr, skip_frame);
+
         // Note: Theoretically, in the future we could track the VI configuration and try to detect
         //       when an XFB is the last XFB copy of a frame. Not only would we get a clean "end of
         //       the frame", but we would also be able to use ImmediateXFB even for these games.
         //       Might also clean up some issues with games doing XFB copies they don't intend to
         //       display.
 
-        if (g_ActiveConfig.bImmediateXFB)
+        if (g_ActiveConfig.bImmediateXFB && !skip_frame)
         {
           // below div two to convert from bytes to pixels - it expects width, not stride
           g_presenter->ImmediateSwap(destAddr, destStride / 2, destStride, height);

@@ -306,6 +306,7 @@ struct VideoConfig final
   bool bFastDepthCalc = false;
   bool bVertexRounding = false;
   bool bVISkip = false;
+  int iFrameSkip = 0;  // dolphin-pi
   int iEFBAccessTileSize = 0;
   int iSaveTargetId = 0;  // TODO: Should be dropped
   u32 iMissingColorValue = 0;

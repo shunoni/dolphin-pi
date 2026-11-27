@@ -355,6 +355,8 @@ public:
 
   virtual void BindTextures(BitSet32 used_textures, const std::array<SamplerState, 8>& samplers);
   void CopyRenderTargetToTexture(FramebufferCopyResolvedData& resolved_data);
+  // dolphin-pi frame skip: only the part of a copy the emulated console can see.
+  void SkipRenderTargetCopy(FramebufferCopyResolvedData& resolved_data);
 
   void ScaleTextureCacheEntryTo(RcTcacheEntry& entry, u32 new_width, u32 new_height);
 

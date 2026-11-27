@@ -6,6 +6,7 @@
 #include <QWidget>
 
 class ConfigBool;
+class ConfigChoice;
 class ConfigSlider;
 class ConfigSliderLabel;
 class GraphicsPane;
@@ -56,6 +57,7 @@ private:
   ConfigBool* m_vertex_rounding;
   ConfigBool* m_vi_skip;
   ConfigBool* m_realtime_gpu;  // dolphin-pi
+  ConfigChoice* m_frame_skip;  // dolphin-pi
   ConfigBool* m_save_texture_cache_state;
 
   Config::Layer* m_game_layer = nullptr;

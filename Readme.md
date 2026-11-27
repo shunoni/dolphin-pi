@@ -60,6 +60,8 @@ also be installed alongside stock Dolphin. The program is named `dolphin-pi`, no
   0-1. Only applies on 4-core ARM64 Linux.
 - **Real-Time GPU checkbox.** It's a menu option for Dolphin's hidden `SyncOnSkipIdle` setting
   (see below).
+- **Frame Skip.** New: the Pi draws only every 2nd, 3rd or 4th frame, while the game still runs
+  every frame (see below).
 
 ### Faster defaults
 | Setting | Stock Dolphin | dolphin-pi | Why |
@@ -75,11 +77,19 @@ Vulkan stays the default graphics backend.
 
 ## Speed switches
 
-Two of these are checkboxes in **Graphics > Hacks > Other**:
+Three of these are in **Graphics > Hacks > Other**:
 
-- **VBI Skip** (on by default): this decouples framerate from game speed. When the Pi can't
-  keep up, the game draws fewer frames, but its clock and audio stay real-time. If a game
+- **VBI Skip** (on by default): when the Pi can't keep up, the game gets fewer frames, but its
+  clock and audio stay real-time. Many games (NSMBWii is one) move things a fixed amount per
+  frame, so in those, music and animations stay at full speed while Mario and enemies slow
+  down. Turn it off to see the true speed: everything then slows down together. If a game
   freezes, try turning this off first.
+- **Frame Skip** (off by default): the Pi draws only every 2nd, 3rd or 4th frame. The game itself
+  still runs every frame, so movement stays at full speed and only the picture updates less
+  often. It helps when the Pi's GPU is the slow part, and does little when the emulated CPU is.
+  It only switches on with EFB and XFB copies stored to texture only, Skip EFB Access from CPU
+  checked and bounding box disabled (all true by default here), and with performance queries
+  off. Effects that reuse the previous frame may flicker.
 - **Real-Time GPU** (off by default): emulated time keeps running while the GPU is still
   drawing, instead of the emulated CPU waiting for the GPU whenever the game idles. Faster on
   the Pi's GPU, but some games may show a "FIFO error", glitch or freeze. It only has an effect

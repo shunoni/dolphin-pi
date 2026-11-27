@@ -13,6 +13,7 @@
 #include "Core/Config/MainSettings.h"
 
 #include "DolphinQt/Config/ConfigControls/ConfigBool.h"
+#include "DolphinQt/Config/ConfigControls/ConfigChoice.h"
 #include "DolphinQt/Config/ConfigControls/ConfigSlider.h"
 #include "DolphinQt/Config/GameConfigWidget.h"
 #include "DolphinQt/Config/Graphics/GraphicsPane.h"
@@ -117,6 +118,14 @@ void HacksWidget::CreateWidgets()
   other_layout->addWidget(m_save_texture_cache_state, 1, 1);
   other_layout->addWidget(m_vi_skip, 2, 0);
   other_layout->addWidget(m_realtime_gpu, 2, 1);
+
+  // dolphin-pi: host-side frame skip
+  m_frame_skip = new ConfigChoice({tr("Off"), tr("Skip 1 (draw every 2nd frame)"),
+                                   tr("Skip 2 (draw every 3rd frame)"),
+                                   tr("Skip 3 (draw every 4th frame)")},
+                                  Config::GFX_HACK_FRAME_SKIP, m_game_layer);
+  other_layout->addWidget(new QLabel(tr("Frame Skip:")), 3, 0);
+  other_layout->addWidget(m_frame_skip, 3, 1);
 
   main_layout->addWidget(efb_box);
   main_layout->addWidget(texture_cache_box);
@@ -256,6 +265,19 @@ void HacksWidget::AddDescriptions()
                  "freeze. Turn this off for those games.</dolphin_emphasis><br><br>"
                  "<dolphin_emphasis>If unsure, leave this unchecked.</dolphin_emphasis>");
   m_realtime_gpu->SetDescription(tr(TR_REALTIME_GPU_DESCRIPTION));
+
+  static const char TR_FRAME_SKIP_DESCRIPTION[] = QT_TR_NOOP(
+      "Draws only some of the game's frames. The game itself still runs every frame, so movement "
+      "and game speed stay correct while the picture updates less often.<br><br>"
+      "Helps when the GPU is what's slow. It does little if the emulated CPU is the bottleneck."
+      "<br><br>Only works with Store EFB Copies to Texture Only and Store XFB Copies to Texture "
+      "Only checked, Skip EFB Access from CPU checked, and Bounding Box disabled. Otherwise every "
+      "frame is drawn.<br><br>"
+      "<dolphin_emphasis>WARNING: Effects that reuse the previous frame (blur, reflections, "
+      "some menus) may look wrong or flicker.</dolphin_emphasis><br><br>"
+      "<dolphin_emphasis>If unsure, select Off.</dolphin_emphasis>");
+  m_frame_skip->SetTitle(tr("Frame Skip"));
+  m_frame_skip->SetDescription(tr(TR_FRAME_SKIP_DESCRIPTION));
 }
 
 void HacksWidget::UpdateGPUTextureDecodingEnabled(const QString& backend_name)

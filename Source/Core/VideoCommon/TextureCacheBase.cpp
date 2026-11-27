@@ -2397,6 +2397,35 @@ void TextureCacheBase::CopyRenderTargetToTexture(FramebufferCopyResolvedData& re
   FinalizeFramebufferCopy(entry, resolved_data);
 }
 
+void TextureCacheBase::SkipRenderTargetCopy(FramebufferCopyResolvedData& resolved_data)
+{
+  // Frame skip only runs with copies stored to texture only. If that changed, do the real copy.
+  if (resolved_data.copy_to_ram)
+  {
+    CopyRenderTargetToTexture(resolved_data);
+    return;
+  }
+
+  // Same RAM writes as the texture-only path of CopyRenderTargetToTexture, without the host copy.
+  // The texture cache keeps the previous host copy at this address.
+  auto& memory = Core::System::GetInstance().GetMemory();
+  u8* dst = memory.GetPointerForRange(resolved_data.source_data.dest_address,
+                                      resolved_data.covered_range);
+  if (dst == nullptr)
+    return;
+
+  if (resolved_data.is_xfb)
+  {
+    UninitializeXFBMemory(dst, resolved_data.source_data.dest_stride, resolved_data.bytes_per_row,
+                          resolved_data.num_blocks_y);
+  }
+  else
+  {
+    UninitializeEFBMemory(dst, resolved_data.source_data.dest_stride, resolved_data.bytes_per_row,
+                          resolved_data.num_blocks_y);
+  }
+}
+
 void TextureCacheBase::FlushEFBCopies()
 {
   if (m_pending_efb_copies.empty())
