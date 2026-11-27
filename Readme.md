@@ -2,7 +2,7 @@
 
 **Playable Wii and GameCube on a Raspberry Pi 5.**
 
-*THE SPRITUAL SUCCESSOR TO AZAHAR MMJ!*
+*THE SPIRITUAL SUCCESSOR TO AZAHAR MMJ!*
 
 dolphin-pi is a fork of the [Dolphin emulator](https://github.com/dolphin-emu/dolphin) built for
 one goal: getting demanding Wii games to full speed on a Raspberry Pi 5, running Raspberry Pi OS
