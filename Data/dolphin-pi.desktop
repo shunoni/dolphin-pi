@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Icon=dolphin-pi
+Exec=dolphin-pi
+Terminal=false
+Type=Application
+Categories=Game;Emulator;
+Name=Dolphin Pi
+GenericName=Wii/GameCube Emulator (Pi 5 tuned)
+Comment=Dolphin fork tuned for Raspberry Pi 5, with its own settings folder

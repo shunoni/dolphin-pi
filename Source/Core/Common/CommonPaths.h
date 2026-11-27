@@ -18,7 +18,8 @@
 #elif defined(ANDROID)
 #define NORMAL_USER_DIR "/sdcard/dolphin-emu"
 #else
-#define NORMAL_USER_DIR "dolphin-emu"
+// dolphin-pi: separate folder so Batocera/ES-DE configgen never touches it
+#define NORMAL_USER_DIR "dolphin-pi"
 #endif
 
 // The portable user directory

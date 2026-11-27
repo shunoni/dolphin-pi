@@ -747,6 +747,8 @@ if(APPLE)
     )
   endif()
 elseif (NOT WIN32)
+  # dolphin-pi: distinct binary name so it never collides with the system dolphin-emu
+  set_target_properties(dolphin-emu PROPERTIES OUTPUT_NAME dolphin-pi)
   install(TARGETS dolphin-emu RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 

@@ -405,7 +405,7 @@ void SetUserDirectory(std::string custom_path)
   }
   else
   {
-    const char* env_path = getenv("DOLPHIN_EMU_USERPATH");
+    const char* env_path = getenv("DOLPHIN_PI_USERPATH");
     const char* home = getenv("HOME");
     if (!home)
       home = getenv("PWD");
@@ -416,10 +416,10 @@ void SetUserDirectory(std::string custom_path)
     // On a non-Apple and non-Android POSIX system, there are 4 cases:
     // 1. GetExeDirectory()/portable.txt exists
     //    -> Use GetExeDirectory()/User
-    // 2. $DOLPHIN_EMU_USERPATH is set
-    //    -> Use $DOLPHIN_EMU_USERPATH
-    // 3. ~/.dolphin-emu directory exists, and we're not in flatpak
-    //    -> Use ~/.dolphin-emu
+    // 2. $DOLPHIN_PI_USERPATH is set
+    //    -> Use $DOLPHIN_PI_USERPATH
+    // 3. ~/.dolphin-pi directory exists, and we're not in flatpak
+    //    -> Use ~/.dolphin-pi
     // 4. Default
     //    -> Use XDG basedir, see
     //    http://standards.freedesktop.org/basedir-spec/basedir-spec-latest.html
@@ -427,8 +427,8 @@ void SetUserDirectory(std::string custom_path)
     // On macOS:
     // 1. GetExeDirectory()/portable.txt exists
     //    -> Use GetExeDirectory()/User
-    // 2. $DOLPHIN_EMU_USERPATH is set
-    //    -> Use $DOLPHIN_EMU_USERPATH
+    // 2. $DOLPHIN_PI_USERPATH is set
+    //    -> Use $DOLPHIN_PI_USERPATH
     // 3. Default
     //
     // On Android, custom_path is set, so this code path is never reached.
