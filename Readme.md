@@ -6,14 +6,14 @@
 
 dolphin-pi is a fork of the [Dolphin emulator](https://github.com/dolphin-emu/dolphin) built for
 one goal: getting demanding Wii games to full speed on a Raspberry Pi 5, running Raspberry Pi OS
-or Batocera Desktop.
+or Batocera Desktop. Matter of fact, most distros should work.
 
-The rule for this fork: **speed over accuracy.** If a game is playable with little to no
-glitches, that's a win. Stock Dolphin rightly aims to be accurate on fast PCs. dolphin-pi picks
-the fast option wherever the difference is hard to notice, and leaves anything riskier as a
-switch you can flip.
+The rule for this fork: **speed over accuracy**, just like Azahar MMJ. If a game is playable with little to no
+glitches, that's a win. Stock Dolphin rightly aims to be accurate on fast PCs, which is understandable,
+but on less capable devices, not so much. dolphin-pi picks the fast option wherever the difference is hard to
+notice, and leaves anything riskier as a switch you can flip.
 
-First target: **New Super Mario Bros. Wii at full speed.**
+First target: **New Super Mario Bros. Wii at full speed.** Next is **Mario Kart Wii**.
 
 > Status: early and experimental. The changes below have not been benchmarked on a Pi yet.
 > Test reports are very welcome.
@@ -106,7 +106,9 @@ Dolphin.
 ## Getting the most out of a Pi 5
 
 - Keep **Internal Resolution at 1x Native**.
-- Overclock the Pi 5 (`arm_freq` and `gpu_freq` in `config.txt`), with active cooling.
+- (OPTIONAL) Overclock the Pi 5 (NOT RECOMMENDED, MAY DO IRREVERSIBLE DAMAGE TO THE PI. DO NOT OVERCLOCK UNLESS YOU KNOW WHAT YOU'RE DOING.)
+- Use an active cooler, preferably an official one, and optionally stay in a cold-ish room. Staying in a hot room will hurt your performance.
+  Not by much, but it makes a difference.
 - Turn on the performance overlay (**Graphics > Advanced > Show FPS / Show Speed**) when
   testing, so you can see what a change actually does.
 
