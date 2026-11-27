@@ -35,6 +35,13 @@ Always on:
 
 ## Toggles
 
+Two of these are checkboxes in Graphics > Hacks > Other:
+- **VBI Skip** (on by default here): when the Pi can't keep up, the game draws fewer frames
+  but its clock and audio keep real time. This is what decouples framerate from speed.
+- **Real-Time GPU** (off by default): see `SyncOnSkipIdle` below.
+
+The rest are INI-only for now.
+
 Put these in `~/.config/dolphin-pi/Dolphin.ini`:
 
 ```ini
@@ -45,7 +52,7 @@ PinThreads = True
 BoostPriority = True
 
 [Core]
-# The "real-time GPU" option: emulated time keeps running while the GPU draws, instead of
+# The "real-time GPU" option (also a checkbox: Graphics > Hacks > Other > Real-Time GPU): emulated time keeps running while the GPU draws, instead of
 # the CPU waiting for the GPU whenever the game idles. Faster, but some games
 # may show "FIFO error" / glitches. Default: True (safe). Set False to try it.
 SyncOnSkipIdle = True

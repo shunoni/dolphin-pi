@@ -107,12 +107,16 @@ void HacksWidget::CreateWidgets()
   m_save_texture_cache_state = new ConfigBool(
       tr("Save Texture Cache to State"), Config::GFX_SAVE_TEXTURE_CACHE_TO_STATE, m_game_layer);
   m_vi_skip = new ConfigBool(tr("VBI Skip"), Config::GFX_HACK_VI_SKIP, m_game_layer);
+  // dolphin-pi: expose SyncOnSkipIdle (normally INI-only). Checked = don't sync, so reversed.
+  m_realtime_gpu = new ConfigBool(tr("Real-Time GPU"), Config::MAIN_SYNC_ON_SKIP_IDLE,
+                                  m_game_layer, true);
 
   other_layout->addWidget(m_fast_depth_calculation, 0, 0);
   other_layout->addWidget(m_disable_bounding_box, 0, 1);
   other_layout->addWidget(m_vertex_rounding, 1, 0);
   other_layout->addWidget(m_save_texture_cache_state, 1, 1);
   other_layout->addWidget(m_vi_skip, 2, 0);
+  other_layout->addWidget(m_realtime_gpu, 2, 1);
 
   main_layout->addWidget(efb_box);
   main_layout->addWidget(texture_cache_box);
@@ -241,6 +245,17 @@ void HacksWidget::AddDescriptions()
   m_save_texture_cache_state->SetDescription(tr(TR_SAVE_TEXTURE_CACHE_TO_STATE_DESCRIPTION));
   m_vertex_rounding->SetDescription(tr(TR_VERTEX_ROUNDING_DESCRIPTION));
   m_vi_skip->SetDescription(tr(TR_VI_SKIP_DESCRIPTION));
+
+  static const char TR_REALTIME_GPU_DESCRIPTION[] =
+      QT_TR_NOOP("Lets emulated time keep running while the GPU is still drawing, instead of "
+                 "making the emulated CPU wait for the GPU whenever the game goes idle. "
+                 "Same as setting SyncOnSkipIdle to False.<br><br>"
+                 "Can noticeably raise speed on slow GPUs like the Raspberry Pi 5's. "
+                 "Only has an effect when Dual Core is enabled.<br><br>"
+                 "<dolphin_emphasis>WARNING: Some games may show a \"FIFO error\", glitch or "
+                 "freeze. Turn this off for those games.</dolphin_emphasis><br><br>"
+                 "<dolphin_emphasis>If unsure, leave this unchecked.</dolphin_emphasis>");
+  m_realtime_gpu->SetDescription(tr(TR_REALTIME_GPU_DESCRIPTION));
 }
 
 void HacksWidget::UpdateGPUTextureDecodingEnabled(const QString& backend_name)
