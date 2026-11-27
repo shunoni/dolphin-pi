@@ -71,6 +71,9 @@ extern const Info<bool> MAIN_SMOOTH_EARLY_PRESENTATION;
 extern const Info<bool> MAIN_CPU_THREAD;
 extern const Info<bool> MAIN_LOAD_GAME_INTO_MEMORY;
 extern const Info<bool> MAIN_SYNC_ON_SKIP_IDLE;
+// dolphin-pi: Raspberry Pi 5 tuning toggles ([DolphinPi] section of Dolphin.ini)
+extern const Info<bool> MAIN_PI_PIN_THREADS;
+extern const Info<bool> MAIN_PI_BOOST_PRIORITY;
 extern const Info<std::string> MAIN_DEFAULT_ISO;
 extern const Info<bool> MAIN_ENABLE_CHEATS;
 extern const Info<int> MAIN_GC_LANGUAGE;

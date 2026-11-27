@@ -13,6 +13,13 @@
 #include <utility>
 #include <variant>
 
+#if defined(__linux__) && !defined(ANDROID)
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
+#include <thread>
+
 #include <fmt/chrono.h>
 #include <fmt/format.h>
 
@@ -317,6 +324,34 @@ static void CPUSetInitialExecutionState(Core::System& system, bool force_paused 
   Host_UpdateDisasmDialog();
 }
 
+// dolphin-pi: give the hot emulation threads their own cores and a priority boost.
+// The Pi 5 has exactly 4 Cortex-A76 cores. Linux services most interrupts on core 0, so the CPU
+// thread gets core 2 and the GPU thread core 3, leaving cores 0-1 for the OS, audio and shader
+// compilation. This stops the scheduler bouncing the threads between cores (cold caches) and
+// keeps background work from preempting them. Only applied on 4-core ARM64 Linux.
+// Toggles: [DolphinPi] PinThreads / BoostPriority in Dolphin.ini.
+static void PiTuneCurrentThread(int core)
+{
+#if defined(__linux__) && !defined(ANDROID) && defined(_M_ARM_64)
+  if (std::thread::hardware_concurrency() != 4)
+    return;
+
+  if (Config::Get(Config::MAIN_PI_PIN_THREADS))
+  {
+    Common::SetCurrentThreadAffinity(1u << core);
+    INFO_LOG_FMT(CORE, "dolphin-pi: pinned thread to core {}", core);
+  }
+
+  if (Config::Get(Config::MAIN_PI_BOOST_PRIORITY))
+  {
+    // Needs root or CAP_SYS_NICE (Batocera runs as root). Fails harmlessly otherwise.
+    const pid_t tid = static_cast<pid_t>(syscall(SYS_gettid));
+    if (setpriority(PRIO_PROCESS, static_cast<id_t>(tid), -10) == 0)
+      INFO_LOG_FMT(CORE, "dolphin-pi: raised thread priority (core {})", core);
+  }
+#endif
+}
+
 // Create the CPU thread, which is a CPU + Video thread in Single Core mode.
 static void CpuThread(Core::System& system, const std::optional<std::string>& savestate_path,
                       bool delete_savestate)
@@ -325,6 +360,7 @@ static void CpuThread(Core::System& system, const std::optional<std::string>& sa
     Common::SetCurrentThreadName("CPU thread");
   else
     Common::SetCurrentThreadName("CPU-GPU thread");
+  PiTuneCurrentThread(2);
 
   // This needs to be delayed until after the video backend is ready.
   DolphinAnalytics::Instance().ReportGameStart();
@@ -468,6 +504,7 @@ static void FifoPlayerThread(Core::System& system, const std::optional<std::stri
     // Spawn the GPU thread.
     std::thread gpu_thread{[&] {
       Common::SetCurrentThreadName("Video thread");
+      PiTuneCurrentThread(3);
 
       const bool is_init = init_video();
       init_from_thread.set_value(is_init);

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# A newer push replaces any build still running.
+concurrency:
+  group: pi5-build
+  cancel-in-progress: true
+
 jobs:
   build:
     # Native ARM64 runner (free for public repos). We build inside Debian Bookworm so the
