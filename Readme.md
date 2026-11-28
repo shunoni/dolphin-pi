@@ -62,6 +62,10 @@ also be installed alongside stock Dolphin. The program is named `dolphin-pi`, no
   (see below).
 - **Frame Skip.** New: the Pi draws only every 2nd, 3rd or 4th frame, while the game still runs
   every frame (see below).
+- **Wii Menu desktop shortcut.** Tools > Create Wii Menu Desktop Shortcut puts a launcher on
+  your Desktop that boots straight into the Wii System Menu, like turning on a Wii. It needs the
+  System Menu installed in Dolphin's NAND (Tools > Perform Online System Update). If you move the
+  AppImage, create the shortcut again.
 
 ### Faster defaults
 | Setting | Stock Dolphin | dolphin-pi | Why |

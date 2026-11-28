@@ -7,12 +7,16 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QDesktopServices>
 #include <QDirIterator>
 #include <QFileDialog>
 #include <QFontDialog>
 #include <QInputDialog>
 #include <QMap>
+#include <QStandardPaths>
 #include <QUrl>
 
 #include <fmt/format.h>
@@ -53,6 +57,7 @@
 
 #include "DolphinQt/Host.h"
 #include "DolphinQt/NANDRepairDialog.h"
+#include "DolphinQt/Resources.h"
 #include "DolphinQt/QtUtils/DolphinFileDialog.h"
 #include "DolphinQt/QtUtils/ModalMessageBox.h"
 #include "DolphinQt/QtUtils/NonAutodismissibleMenu.h"
@@ -328,6 +333,12 @@ void MenuBar::AddToolsMenu()
 
   // Label will be set by a NANDRefresh later
   m_boot_sysmenu = tools_menu->addAction(QString{}, this, [this] { emit BootWiiSystemMenu(); });
+#ifdef __linux__
+  // dolphin-pi: desktop shortcut that boots straight into the Wii Menu
+  m_sysmenu_shortcut = tools_menu->addAction(tr("Create Wii Menu Desktop S&hortcut"), this,
+                                             &MenuBar::CreateWiiMenuShortcut);
+  m_sysmenu_shortcut->setEnabled(false);
+#endif
   m_wad_install_action = tools_menu->addAction(tr("Install &WAD..."), this, &MenuBar::InstallWAD);
   m_manage_nand_menu = tools_menu->addMenu(tr("Manage &NAND"));
   m_import_backup = m_manage_nand_menu->addAction(tr("Import &BootMii NAND Backup..."), this,
@@ -1140,6 +1151,8 @@ void MenuBar::UpdateToolsMenu(const Core::State state)
     m_boot_sysmenu->setText(sysmenu_text.arg(sysmenu_version));
 
     m_boot_sysmenu->setEnabled(tmd.IsValid());
+    if (m_sysmenu_shortcut)
+      m_sysmenu_shortcut->setEnabled(tmd.IsValid());
 
     for (QAction* action : m_perform_online_update_menu->actions())
       action->setEnabled(!tmd.IsValid());
@@ -1190,6 +1203,77 @@ void MenuBar::UpdateAchievementDevelopmentMenu()
   }
 }
 #endif  // RC_CLIENT_SUPPORTS_RAINTEGRATION
+
+void MenuBar::CreateWiiMenuShortcut()
+{
+#ifdef __linux__
+  // Inside an AppImage, applicationFilePath() points into a temporary mount that disappears when
+  // Dolphin closes. APPIMAGE holds the path of the AppImage file itself.
+  QString exe = qEnvironmentVariable("APPIMAGE");
+  if (exe.isEmpty())
+    exe = QCoreApplication::applicationFilePath();
+
+  const QString desktop_dir = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
+  if (desktop_dir.isEmpty() || !QDir(desktop_dir).exists())
+  {
+    ModalMessageBox::critical(this, tr("Failure"), tr("Couldn't find your Desktop folder."));
+    return;
+  }
+
+  // Quote an argument for a .desktop Exec line. Per the Desktop Entry Specification, reserved
+  // characters get a backslash, and that backslash is itself escaped by the string-value rule.
+  const auto quote = [](const QString& arg) {
+    QString out;
+    for (const QChar ch : arg)
+    {
+      if (ch == u'"' || ch == u'`' || ch == u'$' || ch == u'\\')
+        out += QStringLiteral("\\\\");
+      out += ch;
+    }
+    out.replace(QStringLiteral("%"), QStringLiteral("%%"));
+    return QStringLiteral("\"%1\"").arg(out);
+  };
+
+  // Keep using this same user folder, so the shortcut boots the same NAND and settings.
+  const QString user_dir = QString::fromStdString(File::GetUserPath(D_USER_IDX));
+
+  const QString icon_path = user_dir + QStringLiteral("WiiMenuShortcut.png");
+  Resources::GetAppIcon().pixmap(256, 256).save(icon_path, "PNG");
+
+  const QString exec = QStringLiteral("%1 -b -u %2 -n %3")
+                           .arg(quote(exe), quote(user_dir),
+                                QString::fromStdString(fmt::format("{:016x}", Titles::SYSTEM_MENU)));
+
+  const QString contents = QStringLiteral("[Desktop Entry]\n"
+                                          "Type=Application\n"
+                                          "Name=Wii Menu (Dolphin Pi)\n"
+                                          "Comment=Start the Wii System Menu in Dolphin Pi\n"
+                                          "Exec=%1\n"
+                                          "Icon=%2\n"
+                                          "Terminal=false\n"
+                                          "Categories=Game;Emulator;\n")
+                               .arg(exec, icon_path);
+
+  const QString path = desktop_dir + QStringLiteral("/dolphin-pi-wii-menu.desktop");
+  QFile file(path);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text) ||
+      file.write(contents.toUtf8()) < 0)
+  {
+    ModalMessageBox::critical(this, tr("Failure"), tr("Couldn't write %1.").arg(path));
+    return;
+  }
+  file.close();
+  file.setPermissions(file.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser |
+                      QFileDevice::ExeGroup | QFileDevice::ExeOther);
+
+  ModalMessageBox::information(
+      this, tr("Success"),
+      tr("Created a Wii Menu shortcut on your Desktop.<br><br>"
+         "If double-clicking it asks whether to run it, choose Execute. On some desktops you "
+         "first need to right-click it and pick \"Allow Launching\".<br><br>"
+         "If you move the Dolphin Pi AppImage, create the shortcut again."));
+#endif
+}
 
 void MenuBar::InstallWAD()
 {
