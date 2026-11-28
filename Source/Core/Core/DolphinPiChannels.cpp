@@ -216,9 +216,9 @@ u64 PickTitleID(const std::string& game_id, IOS::HLE::ESCore& es, Common::IniFil
 bool WriteNANDFile(FS::FileSystem& fs, const std::string& path, const std::vector<u8>& data)
 {
   constexpr FS::Modes modes{FS::Mode::ReadWrite, FS::Mode::ReadWrite, FS::Mode::None};
-  fs.Delete(IOS::HLE::PID_KERNEL, IOS::HLE::PID_KERNEL, path);
-  fs.CreateFullPath(IOS::HLE::PID_KERNEL, IOS::HLE::PID_KERNEL, path, 0, modes);
-  const auto file = fs.CreateAndOpenFile(IOS::HLE::PID_KERNEL, IOS::HLE::PID_KERNEL, path, modes);
+  fs.Delete(IOS::PID_KERNEL, IOS::PID_KERNEL, path);
+  fs.CreateFullPath(IOS::PID_KERNEL, IOS::PID_KERNEL, path, 0, modes);
+  const auto file = fs.CreateAndOpenFile(IOS::PID_KERNEL, IOS::PID_KERNEL, path, modes);
   return file && file->Write(data.data(), data.size());
 }
 }  // namespace
@@ -349,7 +349,7 @@ bool RemoveFromWiiMenu(const std::string& game_path)
 
   IOS::HLE::Kernel ios;
   const auto delete_result = ios.GetESCore().DeleteTitle(*title_id);
-  ios.GetFS()->Delete(IOS::HLE::PID_KERNEL, IOS::HLE::PID_KERNEL,
+  ios.GetFS()->Delete(IOS::PID_KERNEL, IOS::PID_KERNEL,
                       Common::GetTicketFileName(*title_id));
 
   Common::IniFile map = LoadMap();
