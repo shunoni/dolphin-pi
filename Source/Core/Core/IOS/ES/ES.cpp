@@ -3,6 +3,8 @@
 
 #include "Core/IOS/ES/ES.h"
 
+#include "Core/DolphinPiChannels.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <memory>
@@ -1082,6 +1084,14 @@ ReturnCode ESCore::VerifyContainer(VerifyContainerType type, VerifyMode mode,
 {
   if (!signed_blob.IsSignatureValid())
     return ES_EINVAL;
+
+  // dolphin-pi: the one exception to the license checks. A TMD or ticket for a Wii Menu channel
+  // made by this install (HMAC with a local key) is accepted. Everything else is verified below.
+  if ((type == VerifyContainerType::TMD || type == VerifyContainerType::Ticket) &&
+      issuer_handle_out == nullptr && DolphinPiChannels::IsTrustedBlob(signed_blob))
+  {
+    return IPC_SUCCESS;
+  }
 
   // A blob should have exactly 3 parent issuers.
   // Example for a ticket: "Root-CA00000001-XS00000003" => {"Root", "CA00000001", "XS00000003"}

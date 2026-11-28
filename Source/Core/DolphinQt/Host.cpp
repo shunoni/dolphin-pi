@@ -18,6 +18,8 @@
 
 #include "Core/Config/MainSettings.h"
 #include "Core/ConfigManager.h"
+#include "Core/DolphinPiChannels.h"
+#include "Core/Movie.h"
 #include "Core/Core.h"
 #include "Core/Debugger/PPCDebugInterface.h"
 #include "Core/Host.h"
@@ -290,6 +292,17 @@ bool Host_UIBlocksControllerState()
 
 void Host_TitleChanged()
 {
+  // dolphin-pi: a Wii Menu channel for a disc game was launched. Boot the disc image instead.
+  if (DolphinPiChannels::IsEnabled() && !NetPlay::IsNetPlayRunning() &&
+      !Core::System::GetInstance().GetMovie().IsMovieActive())
+  {
+    if (const auto path =
+            DolphinPiChannels::GetGamePathForChannel(SConfig::GetInstance().GetTitleID()))
+    {
+      emit Host::GetInstance()->RequestBootChannelGame(QString::fromStdString(*path));
+    }
+  }
+
 #ifdef USE_DISCORD_PRESENCE
   // TODO: Not sure if the NetPlay check is needed.
   if (!NetPlay::IsNetPlayRunning())

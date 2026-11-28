@@ -4,6 +4,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include <QStackedWidget>
 
@@ -78,6 +79,7 @@ private:
   bool AddShortcutToDesktop();
 #endif
   void InstallWAD();
+  void ToggleWiiMenuChannel(const std::string& path, bool remove);  // dolphin-pi
   void UninstallWAD();
   void ExportWiiSave();
   void ConvertFile();

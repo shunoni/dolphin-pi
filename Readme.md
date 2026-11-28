@@ -62,6 +62,13 @@ also be installed alongside stock Dolphin. The program is named `dolphin-pi`, no
   (see below).
 - **Frame Skip.** New: the Pi draws only every 2nd, 3rd or 4th frame, while the game still runs
   every frame (see below).
+- **Games in the Wii Menu.** Right-click a Wii disc game > Add to Wii Menu. It gets its own
+  channel with the game's real banner; open it from the Wii Menu and the game boots. Right-click
+  > Remove from Wii Menu takes it out (save data stays). Only works while no game is running.
+  These channels aren't signed by Nintendo: they're signed with a random key in your Dolphin Pi
+  folder, and the emulated Wii accepts only those, so no other unsigned title gets in. Turn it
+  off with `WiiMenuChannels = False` under `[DolphinPi]`. Netplay and input recordings never
+  use it. If you move or rename a game, add it again.
 - **Wii Menu desktop shortcut.** Tools > Create Wii Menu Desktop Shortcut puts a launcher on
   your Desktop that boots straight into the Wii System Menu, like turning on a Wii. It needs the
   System Menu installed in Dolphin's NAND (Tools > Perform Online System Update). If you move the

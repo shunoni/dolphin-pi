@@ -729,6 +729,7 @@ void MainWindow::ConnectRenderWidget()
 void MainWindow::ConnectHost()
 {
   connect(Host::GetInstance(), &Host::RequestStop, this, &MainWindow::RequestStop);
+  connect(Host::GetInstance(), &Host::RequestBootChannelGame, this, &MainWindow::BootChannelGame);
 }
 
 void MainWindow::ConnectStack()
@@ -929,7 +930,8 @@ void MainWindow::OnStopComplete()
 
   SetFullScreenResolution(false);
 
-  if (m_exit_requested || Settings::Instance().IsBatchModeEnabled())
+  // dolphin-pi: in batch mode, don't exit when stopping only to boot a Wii Menu channel's game.
+  if (m_exit_requested || (Settings::Instance().IsBatchModeEnabled() && m_pending_boot == nullptr))
   {
     if (m_assembler_widget->ApplicationCloseRequest())
     {
@@ -1588,6 +1590,29 @@ void MainWindow::PerformOnlineUpdate(const std::string& region)
   WiiUpdate::PerformOnlineUpdate(region, this);
   // Since the update may have installed a newer system menu, trigger a refresh.
   Settings::Instance().NANDRefresh();
+}
+
+void MainWindow::BootChannelGame(const QString& path)
+{
+  // dolphin-pi: the Wii Menu launched a Dolphin Pi channel. Swap the running placeholder for the
+  // disc image, without the usual "stop emulation?" prompt.
+  auto parameters = BootParameters::GenerateFromFile(path.toStdString());
+  if (!parameters)
+  {
+    ModalMessageBox::critical(this, tr("Error"),
+                              tr("Couldn't open %1 for this Wii Menu channel. If you moved or "
+                                 "renamed the game, add it to the Wii Menu again.")
+                                  .arg(path));
+    return;
+  }
+
+  if (Core::IsUninitialized(m_system))
+  {
+    StartGame(std::move(parameters));
+    return;
+  }
+  m_pending_boot = std::move(parameters);
+  ForceStop();
 }
 
 void MainWindow::BootWiiSystemMenu()

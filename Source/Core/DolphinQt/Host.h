@@ -38,6 +38,7 @@ public:
 signals:
   void RequestTitle(const QString& title);
   void RequestStop();
+  void RequestBootChannelGame(const QString& path);  // dolphin-pi
   void RequestRenderSize(int w, int h);
   void UpdateDisasmDialog();
   void JitCacheInvalidation();

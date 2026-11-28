@@ -78,6 +78,8 @@ add_library(core
   Debugger/RSO.h
   DolphinAnalytics.cpp
   DolphinAnalytics.h
+  DolphinPiChannels.cpp
+  DolphinPiChannels.h
   DSP/DSPAccelerator.cpp
   DSP/DSPAccelerator.h
   DSP/DSPAnalyzer.cpp

@@ -46,6 +46,7 @@
 #include "Common/FileUtil.h"
 
 #include "Core/Config/MainSettings.h"
+#include "Core/DolphinPiChannels.h"
 #include "Core/Core.h"
 #include "Core/HW/DVD/DVDInterface.h"
 #include "Core/HW/EXI/EXI.h"
@@ -465,6 +466,17 @@ void GameList::ShowContextMenu(const QPoint&)
                                                     Settings::Instance().NANDRefresh();
                                                   });
       perform_disc_update->setEnabled(Core::IsUninitialized(system) || !system.IsWii());
+
+      // dolphin-pi: put this disc game in the Wii Menu as its own channel
+      if (DolphinPiChannels::IsEnabled())
+      {
+        const std::string path = game->GetFilePath();
+        const bool in_menu = DolphinPiChannels::GetChannelForGame(path).has_value();
+        QAction* wii_menu_action =
+            menu->addAction(in_menu ? tr("Remove from Wii Menu") : tr("Add to Wii Menu"), this,
+                            [this, path, in_menu] { ToggleWiiMenuChannel(path, in_menu); });
+        wii_menu_action->setEnabled(Core::IsUninitialized(system));
+      }
     }
 
     if (!is_mod_descriptor && platform == DiscIO::Platform::WiiWAD)
@@ -651,6 +663,50 @@ void GameList::ConvertFile()
 
   ConvertDialog dialog{std::move(games), this};
   dialog.exec();
+}
+
+void GameList::ToggleWiiMenuChannel(const std::string& path, bool remove)
+{
+  if (remove)
+  {
+    const bool success = DolphinPiChannels::RemoveFromWiiMenu(path);
+    if (success)
+    {
+      ModalMessageBox::information(this, tr("Success"), tr("Removed this game from the Wii Menu."));
+    }
+    else
+    {
+      ModalMessageBox::critical(this, tr("Failure"),
+                                tr("Couldn't remove this game's channel from the NAND."));
+    }
+    return;
+  }
+
+  QString error;
+  switch (DolphinPiChannels::AddToWiiMenu(path))
+  {
+  case DolphinPiChannels::AddResult::Success:
+    ModalMessageBox::information(
+        this, tr("Success"),
+        tr("Added this game to the Wii Menu. Start the Wii Menu (Tools > Load Wii System Menu) "
+           "and open its channel to play.<br><br>"
+           "If you move or rename the game file, add it again."));
+    return;
+  case DolphinPiChannels::AddResult::NotAWiiDisc:
+    error = tr("Only Wii disc games can be added to the Wii Menu.");
+    break;
+  case DolphinPiChannels::AddResult::NoBanner:
+    error = tr("This disc has no banner (opening.bnr), so it can't be shown in the Wii Menu.");
+    break;
+  case DolphinPiChannels::AddResult::NoSystemMenu:
+    error = tr("The Wii Menu isn't installed. Install it first with Tools > Perform Online "
+               "System Update.");
+    break;
+  case DolphinPiChannels::AddResult::WriteFailed:
+    error = tr("Couldn't write the channel to the NAND.");
+    break;
+  }
+  ModalMessageBox::critical(this, tr("Failure"), error);
 }
 
 void GameList::InstallWAD()

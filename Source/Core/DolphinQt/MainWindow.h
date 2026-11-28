@@ -125,6 +125,7 @@ private:
   void IncrementSelectedStateSlot();
   void DecrementSelectedStateSlot();
   void BootWiiSystemMenu();
+  void BootChannelGame(const QString& path);  // dolphin-pi
 
   void PerformOnlineUpdate(const std::string& region);
 
