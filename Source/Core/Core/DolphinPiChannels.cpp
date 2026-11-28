@@ -166,9 +166,11 @@ std::vector<u8> BuildTicket(u64 title_id)
 
 // A DOL whose only code is "b ." (branch to itself). The Wii Menu launches it, and Dolphin Pi
 // replaces it with the real game before it matters.
+// NAND titles always start at 0x3400 with address translation off, whatever the DOL's entry
+// point says, so the code has to be loaded at 0x80003400 (physical 0x3400).
 std::vector<u8> BuildPlaceholderDOL()
 {
-  constexpr u32 ADDRESS = 0x80004000;
+  constexpr u32 ADDRESS = 0x80003400;
   constexpr u32 CODE_SIZE = 0x20;
   std::vector<u8> dol(0x100 + CODE_SIZE);
   PutBE(dol, 0x00, 0x100, 4);       // Text section 0 file offset

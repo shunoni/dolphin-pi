@@ -16,6 +16,7 @@
 #include <windows.h>
 #endif
 
+#include "Common/Logging/Log.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/ConfigManager.h"
 #include "Core/DolphinPiChannels.h"
@@ -299,6 +300,8 @@ void Host_TitleChanged()
     if (const auto path =
             DolphinPiChannels::GetGamePathForChannel(SConfig::GetInstance().GetTitleID()))
     {
+      NOTICE_LOG_FMT(CORE, "Wii Menu channel {:016x} launched, booting {}",
+                     SConfig::GetInstance().GetTitleID(), *path);
       emit Host::GetInstance()->RequestBootChannelGame(QString::fromStdString(*path));
     }
   }
